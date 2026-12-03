@@ -14,6 +14,7 @@ use App\Helpers\Validator;
 use App\Middleware\AuthMiddleware;
 use App\Repositories\ItemRepository;
 use App\Repositories\PriceRepository;
+use App\Repositories\StandingOrderRepository;
 use App\Repositories\SupplierArticleRepository;
 
 final class ItemApiController
@@ -110,7 +111,19 @@ final class ItemApiController
         }
 
         $supplierInput = ItemSupplierInput::parse(is_array($data['supplier_links'] ?? null) ? $data['supplier_links'] : []);
-        self::inTransaction(static function () use ($items, $id, $data, $name, $unit, $locId, $min, $max, $active, $sortOrder, $valuationPrice, $supplierInput): void {
+        // Standardbestellung nur ändern, wenn mitgeschickt (Schnellbearbeitung im Rundgang kennt sie nicht)
+        $hasStanding = array_key_exists('standing_order', $data);
+        $standing = null;
+        if ($hasStanding) {
+            $standing = StandingOrderRepository::parseInput(
+                $data['standing_order'],
+                array_map(static fn (array $p): int => $p['supplier_id'], $supplierInput['pairs'])
+            );
+            if (is_string($standing)) {
+                Response::jsonError($standing, 422);
+            }
+        }
+        self::inTransaction(static function () use ($items, $id, $data, $name, $unit, $locId, $min, $max, $active, $sortOrder, $valuationPrice, $supplierInput, $hasStanding, $standing): void {
             $items->update($id, $name, $unit, $locId, $min, $max, $active, $sortOrder, $valuationPrice);
             // Alias nur ändern, wenn mitgeschickt (ältere Clients kennen das Feld nicht)
             if (array_key_exists('alias', $data)) {
@@ -122,6 +135,9 @@ final class ItemApiController
             $items->setSupplierLinks($id, $supplierInput['pairs']);
             if ($supplierInput['articles'] !== null) {
                 (new SupplierArticleRepository())->saveDefaults($id, $supplierInput['articles']);
+            }
+            if ($hasStanding) {
+                (new StandingOrderRepository())->save($id, $standing);
             }
         });
 
@@ -184,6 +200,7 @@ final class ItemApiController
                 'valuation_price' => $saved['valuation_price'] !== null && $saved['valuation_price'] !== ''
                     ? round((float) $saved['valuation_price'], 2) : null,
                 'active' => (int) ($saved['active'] ?? 0),
+                'standing_order' => (new StandingOrderRepository())->forItem($id),
             ],
             'item_supplier_links' => $normLinks,
         ]);

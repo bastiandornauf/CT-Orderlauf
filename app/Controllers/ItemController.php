@@ -129,6 +129,7 @@ final class ItemController
             ),
             'check' => $check,
             'check_details' => $checkDetails ?? [],
+            'standing_orders' => (new \App\Repositories\StandingOrderRepository())->allByItem(),
             'locations' => $this->locations->all(),
             'suppliers' => $this->suppliers->all(),
             'filter_loc' => $locId,

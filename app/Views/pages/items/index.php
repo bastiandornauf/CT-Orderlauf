@@ -18,6 +18,11 @@ if ($checkDef !== null) {
     $listParams['check'] = $checkKey;
 }
 $listQuery = $listParams === [] ? '' : http_build_query($listParams);
+$standing_orders = $standing_orders ?? [];
+$supplierNames = [];
+foreach ($suppliers ?? [] as $s) {
+    $supplierNames[(int) $s['id']] = (string) $s['name'];
+}
 $pageCfg = [
     'locations' => array_map(
         static fn (array $l): array => ['id' => (int) $l['id'], 'name' => (string) $l['name']],
@@ -142,7 +147,9 @@ $pageCfgAttr = htmlspecialchars((string) $pageCfgJson, ENT_QUOTES, 'UTF-8');
                     ? (string) $it['valuation_price'] : null,
                 'active' => (int) ($it['active'] ?? 0),
                 'supplier_links' => $it['supplier_links'] ?? [],
+                'standing_order' => $standing_orders[(int) $it['id']] ?? null,
             ];
+            $standingText = \App\Helpers\StandingOrderText::summary($standing_orders[(int) $it['id']] ?? null, $supplierNames);
             $itemJson = json_encode($itemPayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS);
             $itemAttr = htmlspecialchars((string) $itemJson, ENT_QUOTES, 'UTF-8');
             ?>
@@ -162,6 +169,7 @@ $pageCfgAttr = htmlspecialchars((string) $pageCfgJson, ENT_QUOTES, 'UTF-8');
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
+                    <span class="text-muted item-standing" data-item-standing <?= $standingText === '' ? 'hidden' : '' ?>><?= htmlspecialchars($standingText, ENT_QUOTES, 'UTF-8') ?></span>
                     <?php if (!(int) $it['active']): ?>
                         <span class="status-badge status-badge--warn" data-item-inactive>inaktiv</span>
                     <?php endif; ?>
@@ -296,6 +304,34 @@ $pageCfgAttr = htmlspecialchars((string) $pageCfgJson, ENT_QUOTES, 'UTF-8');
                 </div>
             </template>
             <button type="button" class="button button--ghost button--small" @click="addEditSupplierRow()">+ Lieferant</button>
+
+            <h3 class="section-header u-mb-0">Standardbestellung</h3>
+            <p class="form-hint text-muted">Wird beim Laden einer Bestellung als Vorschlag angeboten. Menge leer = keine.</p>
+            <div class="form-row item-standing-edit">
+                <div class="form-group item-standing-edit__qty">
+                    <label class="form-label" for="ie-so-qty">Menge</label>
+                    <input class="input" id="ie-so-qty" type="text" inputmode="decimal" placeholder="z. B. 2" x-model="editStanding.quantity">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ie-so-sup">bei</label>
+                    <select class="select" id="ie-so-sup" x-model="editStanding.supplier_id">
+                        <option value="">— Lieferant —</option>
+                        <template x-for="sid in standingSupplierIds" :key="sid">
+                            <option :value="sid" x-text="supplierNameById[sid] || sid" :selected="sid === editStanding.supplier_id"></option>
+                        </template>
+                    </select>
+                </div>
+            </div>
+            <fieldset class="item-standing-edit__days" x-show="String(editStanding.quantity || '').trim() !== ''">
+                <legend class="form-label">Liefertage</legend>
+                <?php foreach (\App\Helpers\StandingOrderText::WEEKDAYS as $num => $label): ?>
+                    <label class="round-supplier-hide__label">
+                        <input type="checkbox" value="<?= $num ?>" x-model="editStanding.weekdays">
+                        <span><?= $label ?></span>
+                    </label>
+                <?php endforeach; ?>
+                <p class="form-hint text-muted">Kein Tag gewählt = bei jeder Lieferung.</p>
+            </fieldset>
 
             <label class="checkbox">
                 <input type="checkbox" x-model="editDraft.active">

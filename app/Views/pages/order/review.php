@@ -20,6 +20,13 @@
         <p class="text-muted">Lade…</p>
     </template>
 
+    <template x-if="!loading">
+        <div>
+            <?php $standingTitle = 'Standardbestellung noch offen';
+            require __DIR__ . '/../../partials/standing-suggestions.php'; ?>
+        </div>
+    </template>
+
     <!-- Problemartikel -->
     <template x-if="!loading && problemLines.length">
         <div class="card card--pad review-block review-block--problems">
@@ -112,7 +119,8 @@
                     <li class="review-line">
                         <div class="review-line__row">
                             <div class="review-line__info">
-                                <span class="review-line__name" x-text="line.label"></span>
+                                <span class="review-line__name"><span x-text="line.label"></span>
+                                    <span class="status-badge status-badge--neutral review-line__standing" x-show="line.standing">Standard</span></span>
                                 <span class="review-line__meta text-muted" x-show="line.unit || line.stockHint">
                                     <span x-text="line.unit"></span><span x-show="line.stockHint" x-text="' · ' + line.stockHint"></span>
                                 </span>

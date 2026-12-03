@@ -199,6 +199,18 @@ CREATE TABLE IF NOT EXISTS inbox_messages (
     CONSTRAINT fk_inbox_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Standardbestellung: wird beim Laden einer Runde als Vorschlag angeboten (nie automatisch eingetragen).
+-- Eine Regel je Artikel. weekdays = Liefertage „1,3“ (1=Mo..7=So), leer = jede Lieferung.
+CREATE TABLE IF NOT EXISTS item_standing_orders (
+    item_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    supplier_id INT UNSIGNED NOT NULL,
+    quantity VARCHAR(16) NOT NULL,
+    weekdays VARCHAR(16) NOT NULL DEFAULT '',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_iso_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
+    CONSTRAINT fk_iso_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Bestellverlauf: fertiger Bestelltext je Runde und Lieferant (nur zum Nachlesen, keine Wiederherstellung).
 -- supplier_id 0 = Positionen ohne Lieferant. Kein FK: Einträge bleiben, auch wenn ein Lieferant gelöscht wird.
 CREATE TABLE IF NOT EXISTS order_archive (

@@ -6,6 +6,7 @@ import { groupLinksByItem, pickSupplierForItem } from './supplier-logic.js';
 import { mailtoLink } from './email-generator.js';
 import { buildOrderBlocks } from './order-blocks.js';
 import * as archive from './order-archive.js';
+import * as standing from './standing-orders.js';
 import { displayName, itemSearchText } from './item-display.js';
 import { formatPrice } from './prices.js';
 import { showToast } from './toast.js';
@@ -110,6 +111,7 @@ async function executeLoadPreparedRound(ctx) {
       target_weekday: data.target_weekday,
       suppliers_delivering_ids: data.suppliers_delivering_ids,
       supplier_delivery_targets: data.supplier_delivery_targets || [],
+      standing_suggestions: data.standing_suggestions || [],
       locations: data.locations,
       suppliers: data.suppliers,
       supplier_delivery_days: data.supplier_delivery_days,
@@ -262,9 +264,61 @@ export function dashboardPageData() {
   };
 }
 
+/**
+ * Standardbestellung – gemeinsam für Rundgang und Kontrolle.
+ * `afterStandingChange` lädt die jeweilige Seite neu.
+ */
+function standingMixin() {
+  return {
+    standingOpen: [],
+    standingBusy: false,
+    async refreshStanding() {
+      try {
+        this.standingOpen = await standing.getOpenSuggestions();
+      } catch (e) {
+        console.warn('Standardbestellung:', e);
+        this.standingOpen = [];
+      }
+    },
+    standingQty(s) {
+      return standing.suggestionQtyLabel(s);
+    },
+    standingDay(s) {
+      return formatDeDayMonth(s.delivery_date);
+    },
+    async _standingRun(fn) {
+      if (this.standingBusy) return;
+      this.standingBusy = true;
+      try {
+        await fn();
+        await this.afterStandingChange();
+      } catch (e) {
+        showToast(e?.message || 'Speichern fehlgeschlagen', 5000, 'error');
+      } finally {
+        this.standingBusy = false;
+      }
+    },
+    takeStanding(s) {
+      return this._standingRun(() => standing.takeSuggestion(s));
+    },
+    skipStanding(s) {
+      return this._standingRun(() => standing.skipSuggestion(s));
+    },
+    takeAllStanding() {
+      return this._standingRun(async () => {
+        for (const s of [...this.standingOpen]) await standing.takeSuggestion(s);
+      });
+    },
+  };
+}
+
 /** @param {any} Alpine */
 export function registerOrderAlpine(Alpine) {
   Alpine.data('roundPage', () => ({
+    ...standingMixin(),
+    async afterStandingChange() {
+      await this.reloadEntries();
+    },
     locations: [],
     activeLocId: null,
     items: [],
@@ -518,6 +572,7 @@ export function registerOrderAlpine(Alpine) {
       }
       await storage.setHiddenSupplierIds(this.hiddenSupplierIds);
       await this.loadItemsForTab();
+      await this.refreshStanding();
     },
     isSupplierHidden(supplierId) {
       return this.hiddenSupplierIds.includes(Number(supplierId));
@@ -589,6 +644,7 @@ export function registerOrderAlpine(Alpine) {
         }
       }
       this.orderedCount = n;
+      await this.refreshStanding();
     },
     async loadItemsForTab() {
       if (!this.activeLocId) {
@@ -658,6 +714,10 @@ export function registerOrderAlpine(Alpine) {
   }));
 
   Alpine.data('reviewPage', () => ({
+    ...standingMixin(),
+    async afterStandingChange() {
+      await this._rebuildReviewUi();
+    },
     loading: true,
     syncBusy: false,
     problemLines: [],
@@ -808,6 +868,7 @@ export function registerOrderAlpine(Alpine) {
           unit: item.unit,
           stockHint: formatStockHint(item),
           itemId: e.item_id,
+          standing: !!e.standing,
           candidates: pick.candidates,
           supplierId: sid,
           sortOrder: Number(item.sort_order) || 0,
@@ -844,6 +905,7 @@ export function registerOrderAlpine(Alpine) {
       for (const g of this.groups) {
         g.note = await storage.getSupplierNote(g.supplierId);
       }
+      await this.refreshStanding();
     },
     async rebuildLocal() {
       this.loading = true;

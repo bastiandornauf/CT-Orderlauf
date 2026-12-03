@@ -67,6 +67,7 @@ Oben auf den Bestellseiten sehen Sie die **Schritte 1 bis 4**. Zahl oder Beschri
 
 ## 5. Rundgang (Schritt 2)
 
+- **Standardbestellung** (oben, nur wenn es welche gibt): z. B. *„HANOS · Demi-Baguette 2 Kiste“* → **Übernehmen** trägt die Menge beim genannten Lieferanten ein, **Heute nicht** blendet den Vorschlag für diese Runde aus. Bei mehreren gibt es **Alle übernehmen**. Ausgeblendete Lieferanten bringen keine Vorschläge; trägt man die Menge selbst ein, verschwindet der Vorschlag ebenfalls. Steht dabei *„für 09.12. schon bestellt“*, ging an diesen Lieferanten für denselben Liefertag schon eine Bestellung raus.
 - **Tabs** oben: Wechsel zwischen den **Lagerorten**.
 - Bei jedem Artikel die **Menge** eintragen (leer lassen = nicht bestellen).
 - Angezeigt wird der **Alias** (kurzer Name, z. B. „Pommes“), falls hinterlegt. Die **Suche** findet auch den vollen Namen, die Bezeichnung beim Lieferanten und die Art.-Nr.
@@ -81,6 +82,7 @@ Oben auf den Bestellseiten sehen Sie die **Schritte 1 bis 4**. Zahl oder Beschri
 
 ## 6. Kontrolle (Schritt 3)
 
+- **Standardbestellung noch offen**: Vorschläge, die im Rundgang weder übernommen noch mit **Heute nicht** weggeklickt wurden – hier direkt entscheiden. Übernommene Positionen tragen das Kennzeichen **Standard**.
 - **Problemartikel** (z. B. kein Lieferant am Tag): zuerst beheben.
 - **Freie Artikel ohne Lieferant**: Lieferant **auswählen**, sonst geht es nicht zum Versand.
 - **Mehrere mögliche Lieferanten**: Kacheln oder Liste nutzen, um den **richtigen** zu wählen.
@@ -199,6 +201,7 @@ Die Liste ist ein **dauerhafter, gemeinsamer Sammler** auf dem Server: Einträge
 - **Preise:** dort auch **Preis eintragen** – als *Listenpreis* oder *Einkauf (bestätigt)*, mit Datum und optional Beleg-Nr. Ein neuer Preis ersetzt den alten nicht, er kommt in den **Verlauf**. Derselbe Preis mit demselben Beleg wird nicht doppelt gespeichert.
 - **Inhalt je Einheit** (optional): z. B. 1 Karton = 10 kg – nötig, wenn für die Inventurbewertung umgerechnet werden muss.
 - **Lieferant → „Hat Artikelnummern“:** dann meldet die Datenpflege Artikel dieses Lieferanten ohne Art.-Nr.
+- **Standardbestellung** (im Artikel unten): Menge, Lieferant und Liefertage (z. B. Mi). Beim Laden einer Bestellung wird sie vorgeschlagen, wenn der nächste Liefertag dieses Lieferanten auf einen gewählten Wochentag fällt – ohne Tag bei jeder Lieferung. Nie automatisch eingetragen. Der Lieferant braucht Liefertage. In der Artikelliste steht dann z. B. *„Standard 2 bei HANOS · Mi“*. Menge leeren = Regel entfernen.
 
 ---
 

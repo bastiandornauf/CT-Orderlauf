@@ -20,6 +20,8 @@ $canEditMaster = UserRole::canEditMasterData((string) ($_SESSION['role'] ?? ''))
         <span x-show="orderedCount > 0" x-text="' · ' + orderedCount + ' Positionen'"></span>
     </p>
 
+    <?php require __DIR__ . '/../../partials/standing-suggestions.php'; ?>
+
     <div class="round-search">
         <span class="round-search__icon" aria-hidden="true">⌕</span>
         <input class="input round-search__input" type="search"

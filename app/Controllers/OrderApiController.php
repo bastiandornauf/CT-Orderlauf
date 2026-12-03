@@ -13,6 +13,7 @@ use App\Repositories\ItemRepository;
 use App\Repositories\LocationRepository;
 use App\Repositories\PriceRepository;
 use App\Repositories\SettingsRepository;
+use App\Repositories\StandingOrderRepository;
 use App\Repositories\SupplierArticleRepository;
 use App\Repositories\SupplierRepository;
 use App\Services\MailSenderService;
@@ -87,8 +88,20 @@ final class OrderApiController
             $deliveringIds[] = $row['id'];
         }
 
+        $deliveryBySupplier = [];
+        foreach ($deliveryTargets as $t) {
+            $deliveryBySupplier[(int) $t['supplier_id']] = (string) $t['delivery_date'];
+        }
+        try {
+            $standingRepo = new StandingOrderRepository();
+            $standingSuggestions = $standingRepo->markAlreadyOrdered($standingRepo->suggestionsFor($deliveryBySupplier));
+        } catch (\PDOException) {
+            $standingSuggestions = [];   // Migration noch nicht eingespielt – Bestellen darf daran nicht scheitern
+        }
+
         Response::jsonOk([
             'target_date' => $date,
+            'standing_suggestions' => $standingSuggestions,
             'target_weekday' => $weekday,
             'suppliers_delivering_ids' => $deliveringIds,
             'supplier_delivery_targets' => $deliveryTargets,

@@ -239,6 +239,22 @@ Zusätzlich hochladen:
 
 ---
 
+### Standardbestellung (Deploy-Check)
+
+1. In phpMyAdmin ausführen: `database/migrations/20261203_item_standing_orders.sql` (rein additiv) – **vor** dem Hochladen, sonst lässt sich der Artikel-Dialog nicht speichern.
+2. Code hochladen (`app/`, `public/`), `public/sw.js` mit Cache **v65+**.
+3. **Schnelltest:** Artikel bearbeiten → *Standardbestellung* Menge 2, Lieferant, Liefertag → speichern. Bestellung für einen passenden Tag laden → oben im Rundgang erscheint der Vorschlag.
+
+---
+
+### Standardbestellung (Deploy-Check)
+
+1. In phpMyAdmin ausführen: `database/migrations/20261203_item_standing_orders.sql` (rein additiv) – **vor** dem Hochladen, sonst lässt sich der Artikel-Dialog nicht speichern.
+2. Code hochladen (`app/`, `public/`), `public/sw.js` mit Cache **v65+**.
+3. **Schnelltest:** Artikel bearbeiten → *Standardbestellung* Menge 2, Lieferant, Liefertag → speichern. Bestellung für einen passenden Tag laden → oben im Rundgang erscheint der Vorschlag.
+
+---
+
 ## 9. Backup
 
 Regelmäßig **MySQL-Dump** der Datenbank und eine Kopie von **`.env`** (ohne im öffentlichen Git zu committen) aufbewahren.

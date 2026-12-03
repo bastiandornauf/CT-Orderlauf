@@ -43,6 +43,32 @@ function supplierRowFromLink(l) {
   };
 }
 
+const WEEKDAY_LABELS = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+function emptyStanding() {
+  return { quantity: '', supplier_id: '', weekdays: [] };
+}
+
+/** Regel vom Server → Formular (Strings, Komma als Dezimaltrenner). */
+function standingFromRule(rule) {
+  if (!rule) return emptyStanding();
+  return {
+    quantity: String(rule.quantity ?? '').replace('.', ','),
+    supplier_id: String(rule.supplier_id ?? ''),
+    weekdays: (rule.weekdays || []).map(String),
+  };
+}
+
+/** Gleich wie App\Helpers\StandingOrderText::summary */
+function standingSummary(rule, supplierNameById) {
+  if (!rule) return '';
+  const days = (rule.weekdays || []).length === 0
+    ? 'jede Lieferung'
+    : rule.weekdays.map((d) => WEEKDAY_LABELS[Number(d)] || '').join(', ');
+  const sup = supplierNameById[String(rule.supplier_id)] || '?';
+  return `Standard ${String(rule.quantity).replace('.', ',')} bei ${sup} · ${days}`;
+}
+
 function linkPayload(l) {
   return {
     supplier_id: Number(l.supplier_id) || 0,
@@ -99,6 +125,11 @@ export function registerItemsAlpine(Alpine) {
     backdropDown: false,
     editDraft: emptyDraft(),
     editSupplierRows: [emptySupplierRow()],
+    editStanding: emptyStanding(),
+    /** Lieferanten-IDs (String) der Zeilen im Dialog – Auswahl für die Standardbestellung */
+    get standingSupplierIds() {
+      return [...new Set(this.editSupplierRows.map((r) => String(r.supplier_id || '')).filter(Boolean))];
+    },
     rootEl: null,
     check: '',
     /** @type {number[]} Auswahl für die Sammelbearbeitung */
@@ -202,6 +233,7 @@ export function registerItemsAlpine(Alpine) {
       const sorted = [...links].sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0));
       this.editSupplierRows =
         sorted.length === 0 ? [emptySupplierRow()] : sorted.map(supplierRowFromLink);
+      this.editStanding = standingFromRule(item.standing_order);
       this.$nextTick(() => {
         dialog.showModal();
         this.editOpenedAt = Date.now();
@@ -221,6 +253,7 @@ export function registerItemsAlpine(Alpine) {
       this.$refs.itemEditDialog?.close?.();
       this.editError = '';
       this.editDraft = emptyDraft();
+      this.editStanding = emptyStanding();
     },
     addEditSupplierRow() {
       this.editSupplierRows.push(emptySupplierRow());
@@ -247,6 +280,23 @@ export function registerItemsAlpine(Alpine) {
           .map(linkPayload);
         const minStr = String(this.editDraft.min_stock ?? '').trim();
         const maxStr = String(this.editDraft.max_stock ?? '').trim();
+        const soQty = String(this.editStanding.quantity ?? '').trim();
+        let soSupplier = String(this.editStanding.supplier_id || '');
+        // Nur ein Lieferant am Artikel: muss nicht extra gewählt werden
+        if (soQty !== '' && !this.standingSupplierIds.includes(soSupplier)) {
+          soSupplier = this.standingSupplierIds.length === 1 ? this.standingSupplierIds[0] : '';
+        }
+        if (soQty !== '' && soSupplier === '') {
+          this.editError = 'Standardbestellung: Lieferant wählen.';
+          return;
+        }
+        const standing_order = soQty === ''
+          ? null
+          : {
+            quantity: soQty,
+            supplier_id: Number(soSupplier),
+            weekdays: this.editStanding.weekdays.map(Number),
+          };
         const data = await api.saveItem({
           id: this.editDraft.id,
           name: this.editDraft.name.trim(),
@@ -261,6 +311,7 @@ export function registerItemsAlpine(Alpine) {
           valuation_price: String(this.editDraft.valuation_price ?? '').trim(),
           active: this.editDraft.active,
           supplier_links,
+          standing_order,
         });
         this.patchRow(data.item, data.item_supplier_links || []);
         const current = this.rootEl?.querySelector(`[data-item-id="${data.item.id}"]`);
@@ -306,8 +357,14 @@ export function registerItemsAlpine(Alpine) {
         valuation_price: item.valuation_price ?? null,
         active: Number(item.active) !== 0 ? 1 : 0,
         supplier_links: sorted.map(linkPayload),
+        standing_order: item.standing_order ?? null,
       };
       li.dataset.item = JSON.stringify(nextPayload);
+      const standingEl = li.querySelector('[data-item-standing]');
+      if (standingEl) {
+        standingEl.textContent = standingSummary(item.standing_order, this.supplierNameById);
+        standingEl.hidden = !item.standing_order;
+      }
 
       const nameEl = li.querySelector('[data-item-display-name]');
       const formalEl = li.querySelector('[data-item-formal-name]');

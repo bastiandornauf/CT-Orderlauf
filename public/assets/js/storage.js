@@ -301,6 +301,9 @@ export async function savePreparedSnapshot(payload) {
     settings: payload.settings || {},
     suppliers_delivering_ids: payload.suppliers_delivering_ids || [],
     supplier_delivery_targets: payload.supplier_delivery_targets || [],
+    standing_suggestions: payload.standing_suggestions || [],
+    /** item_id → 'taken' | 'skipped' */
+    standing_decisions: {},
   });
 }
 
@@ -338,6 +341,10 @@ export async function mergeSuppliersAndSettingsFromPayload(payload) {
     }
     if (Array.isArray(hidden)) {
       meta.hidden_supplier_ids = hidden;
+    }
+    // Neue/geänderte Regeln aus den Stammdaten übernehmen; Entscheidungen der Runde bleiben
+    if (Array.isArray(payload.standing_suggestions)) {
+      meta.standing_suggestions = payload.standing_suggestions;
     }
     meta.last_sync = now;
     await putRow('meta', meta);
@@ -380,6 +387,14 @@ export async function setOrderRoundStatus(status, extra = {}) {
 
 export async function getMetaSnapshot() {
   return getOne('meta', 'snapshot');
+}
+
+/** @param {number} itemId @param {'taken'|'skipped'} decision */
+export async function setStandingDecision(itemId, decision) {
+  const m = await getMetaSnapshot();
+  if (!m) return;
+  m.standing_decisions = { ...(m.standing_decisions || {}), [String(itemId)]: decision };
+  await putRow('meta', m);
 }
 
 /** Lieferanten-IDs, die im Rundgang ausgeblendet sind (nur lokal, pro Gerät). */
