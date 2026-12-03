@@ -210,7 +210,8 @@ $pageCfgAttr = htmlspecialchars((string) $pageCfgJson, ENT_QUOTES, 'UTF-8');
     <dialog class="item-quick-edit"
             x-ref="itemEditDialog"
             aria-labelledby="item-edit-title"
-            @click="if ($event.target === $refs.itemEditDialog) closeEdit()"
+            @pointerdown="backdropDown = $event.target === $refs.itemEditDialog"
+            @click="onEditBackdropClick($event)"
             @close="editError = ''">
         <form class="item-quick-edit__panel form-stack" @submit.prevent="submitEdit()">
             <h2 id="item-edit-title" class="section-header">Artikel bearbeiten</h2>

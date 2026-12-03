@@ -95,6 +95,8 @@ export function registerItemsAlpine(Alpine) {
     supplierNameById: {},
     editError: '',
     editSaving: false,
+    editOpenedAt: 0,
+    backdropDown: false,
     editDraft: emptyDraft(),
     editSupplierRows: [emptySupplierRow()],
     rootEl: null,
@@ -202,10 +204,18 @@ export function registerItemsAlpine(Alpine) {
         sorted.length === 0 ? [emptySupplierRow()] : sorted.map(supplierRowFromLink);
       this.$nextTick(() => {
         dialog.showModal();
+        this.editOpenedAt = Date.now();
         const panel = dialog.querySelector('.item-quick-edit__panel');
         if (panel) panel.scrollTop = 0;
         this.$refs.ieName?.focus?.({ preventScroll: true });
       });
+    },
+    // Nur schließen, wenn Drücken und Loslassen auf dem Hintergrund waren (Markieren mit
+    // Loslassen außerhalb zählt nicht) und nicht direkt nach dem Öffnen (Doppelklick).
+    onEditBackdropClick(event) {
+      const onBackdrop = event.target === this.$refs.itemEditDialog && this.backdropDown;
+      this.backdropDown = false;
+      if (onBackdrop && Date.now() - this.editOpenedAt > 500) this.closeEdit();
     },
     closeEdit() {
       this.$refs.itemEditDialog?.close?.();
