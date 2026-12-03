@@ -3,8 +3,10 @@ import * as storage from './storage.js';
 import * as orch from './order-round.js';
 import * as pendingSync from './pending-sync.js';
 import { groupLinksByItem, pickSupplierForItem } from './supplier-logic.js';
-import { buildMailPreview, mailtoLink } from './email-generator.js';
-import { displayName, itemSearchText, supplierOrderLine } from './item-display.js';
+import { mailtoLink } from './email-generator.js';
+import { buildOrderBlocks } from './order-blocks.js';
+import * as archive from './order-archive.js';
+import { displayName, itemSearchText } from './item-display.js';
 import { formatPrice } from './prices.js';
 import { showToast } from './toast.js';
 
@@ -101,6 +103,8 @@ async function executeLoadPreparedRound(ctx) {
       }
     }
     const data = await api.fetchPayload(ctx.targetDate);
+    // Alte Runde (auch abgeschlossene) vor dem Überschreiben in den Bestellverlauf
+    await archive.archiveRoundBeforeDiscard();
     const payload = {
       target_date: data.target_date,
       target_weekday: data.target_weekday,
@@ -1334,114 +1338,14 @@ export function registerOrderAlpine(Alpine) {
         }
       }
 
-      const entries = (await storage.getOrderEntries()).filter((e) =>
-        e.is_free_item ? String(e.quantity ?? '').trim() !== '' : orch.parseQuantity(e.quantity) != null
-      );
-      const items = await storage.getAllItems();
-      const itemMap = new Map(items.map((i) => [i.id, i]));
-      const suppliers = await storage.getAllSuppliers();
-      const links = await storage.getItemSupplierLinks();
-      const byItem = groupLinksByItem(links);
-      const delivering = meta?.suppliers_delivering_ids || [];
-
-      // Build supplier_id -> delivery_date map
-      const targets = meta?.supplier_delivery_targets || [];
-      const deliveryMap = new Map(targets.map((t) => [Number(t.supplier_id), t.delivery_date]));
-
-      const bySup = new Map();     // supplierId -> regular lines[]
-      const freesBySup = new Map(); // supplierId -> free line strings[]
-      let unresolved = 0;
-      for (const e of entries) {
-        if (e.is_free_item) {
-          const sid = e.free_supplier_id || e.selected_supplier_id;
-          if (!sid) {
-            unresolved += 1;
-            continue;
-          }
-          if (!bySup.has(sid)) bySup.set(sid, []);
-          if (!freesBySup.has(sid)) freesBySup.set(sid, []);
-          const freeUnit = String(e.free_unit ?? '').trim();
-          const freeLabel = String(e.free_label ?? '').trim();
-          freesBySup
-            .get(sid)
-            .push(
-              `${String(e.quantity ?? '').trim()}x ${freeUnit ? `${freeUnit} ` : ''}${freeLabel}`,
-            );
-          continue;
-        }
-        const item = itemMap.get(e.item_id);
-        if (!item) continue;
-        const itemLinks = byItem.get(e.item_id) || [];
-        const pick = pickSupplierForItem(e.item_id, itemLinks, delivering, e.selected_supplier_id);
-        const sid = pick.supplierId;
-        if (sid == null) {
-          unresolved += 1;
-          continue;
-        }
-        if (!bySup.has(sid)) bySup.set(sid, []);
-        const link = itemLinks.find((l) => Number(l.supplier_id) === Number(sid));
-        bySup.get(sid).push({
-          ...supplierOrderLine(item, link),
-          quantity: e.quantity,
-          sortOrder: Number(item.sort_order) || 0,
-        });
-      }
-
-      for (const arr of bySup.values()) {
-        arr.sort((a, b) => {
-          const ao = a.sortOrder ?? 0;
-          const bo = b.sortOrder ?? 0;
-          if (ao !== bo) return ao - bo;
-          return String(a.label).localeCompare(String(b.label), 'de');
-        });
-      }
-
-      const allSupIds = [...new Set([...bySup.keys(), ...freesBySup.keys()])].sort((a, b) => {
-        const na = suppliers.find((s) => s.id === a)?.name ?? '';
-        const nb = suppliers.find((s) => s.id === b)?.name ?? '';
-        return String(na).localeCompare(String(nb), 'de');
-      });
-
-      this.blocks = [];
       this.loadMailtoOpened();
-      for (const supplierId of allSupIds) {
-        const supplier = suppliers.find((s) => s.id === supplierId);
-        if (!supplier) continue;
-        const lines = bySup.get(supplierId) || [];
-        const freeLines = freesBySup.get(supplierId) || [];
-        // Use the supplier-specific delivery date, fall back to the round's target date
-        const deliveryDate = deliveryMap.get(Number(supplierId)) || this.targetDate;
-        const note = await storage.getSupplierNote(supplierId);
-        const ms = meta?.settings || {};
-        const ownSubject =
-          supplier.email_subject_template &&
-          String(supplier.email_subject_template).trim() !== ''
-            ? String(supplier.email_subject_template)
-            : '';
-        const prev = buildMailPreview({
-          template: supplier.email_template,
-          supplierName: supplier.name,
-          targetDateFormatted: formatDeDate(deliveryDate),
-          lines,
-          freeLines,
-          supplierNote: note,
-          subjectTemplate:
-            ownSubject || (ms.order_email_subject_template || ''),
-          companyName: ms.company_name || '',
-          appName: ms.app_name || '',
-          userName: this.mailUserName,
-        });
-        this.blocks.push({
-          supplier,
-          lines,
-          freeLines,
-          note,
-          deliveryDate,
-          subject: prev.subject,
-          body: prev.body,
-        });
-      }
-      this.hasUnresolved = unresolved > 0;
+      const built = await buildOrderBlocks({
+        meta,
+        targetDate: this.targetDate,
+        userName: this.mailUserName,
+      });
+      this.blocks = built.blocks;
+      this.hasUnresolved = built.unresolvedLines.length > 0;
       this.positionCount = this.blocks.reduce(
         (n, b) => n + (b.lines?.length || 0) + (b.freeLines?.length || 0),
         0,
@@ -1478,6 +1382,7 @@ export function registerOrderAlpine(Alpine) {
         }
         const subj = `[Webshop] ${block.subject} – ${block.supplier.name}`;
         this.touchMailtoOpened(block.supplier.id);
+        archive.archiveBlocks('mailto', [block]);
         await this.$nextTick();
         const href = mailtoLink(this.cc, subj, block.body, '', {
           devMode: this.devMode,
@@ -1489,6 +1394,7 @@ export function registerOrderAlpine(Alpine) {
       }
       if (!block.supplier.email) return;
       this.touchMailtoOpened(block.supplier.id);
+      archive.archiveBlocks('mailto', [block]);
       await this.$nextTick();
       const href = mailtoLink(block.supplier.email, block.subject, block.body, this.cc, {
         devMode: this.devMode,
@@ -1527,6 +1433,7 @@ export function registerOrderAlpine(Alpine) {
       try {
         const data = await api.sendMail(params);
         this.sendStatus[sid] = 'sent';
+        archive.archiveBlocks('sent', [block]);
         const ccStr = String(params.cc || '').trim();
         const discarded = Number(data.cc_discarded || 0);
         let msg = ccStr
@@ -1599,6 +1506,7 @@ export function registerOrderAlpine(Alpine) {
       if (!window.confirm('Neue Bestellung starten? Die aktuelle und alle lokalen Eingaben werden gelöscht.')) {
         return;
       }
+      await archive.archiveRoundBeforeDiscard();
       await storage.clearOrderRound();
       window.location.href = '/';
     },

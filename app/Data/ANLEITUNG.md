@@ -48,7 +48,7 @@ Zusätzlich gibt es einen eigenen Ablauf **Inventur** (monatliche Bestandszählu
 
 ### Menü (☰)
 
-- Über **☰**: **Start**, **Inventur**, ggf. **Lagerorte**, **Lieferanten**, **Artikel**, **Artikel-Vorschläge**, **Import / Export**, **Einstellungen**, **Posteingang**, **Mein Konto**, **Abmelden**.
+- Über **☰**: **Start**, **Inventur**, ggf. **Lagerorte**, **Lieferanten**, **Artikel**, **Artikel-Vorschläge**, **Import / Export**, **Einstellungen**, **Posteingang**, **Bestellverlauf**, **Mein Konto**, **Abmelden**.
 
 ---
 
@@ -100,7 +100,7 @@ Oben auf den Bestellseiten sehen Sie die **Schritte 1 bis 4**. Zahl oder Beschri
 - **PDF**: Bestellung als Datei herunterladen.
 - **Outlook-Export** (falls sichtbar): Dateien für ein **Outlook-Makro** – siehe Ordner `outlook-macro` bzw. die dortige Kurzanleitung.
 - **Bestellung abschließen**: Bestätigt **lokal**, dass Sie fertig sind (kein Nachweis beim Lieferanten).
-- **Neue Bestellung**: Löscht die **lokale** Bestellung und alle Eingaben – nur nutzen, wenn Sie wirklich von vorn beginnen wollen.
+- **Neue Bestellung**: Löscht die **lokale** Bestellung und alle Eingaben – nur nutzen, wenn Sie wirklich von vorn beginnen wollen. Der Text der alten Bestellung bleibt im **Bestellverlauf** lesbar.
 
 ### Unterschrift / Besteller in der Mail
 
@@ -224,6 +224,21 @@ Die App liest das Postfach mit, über das die Bestellungen verschickt werden (gl
 - **Eigene Adressen** stehen unten unter *Einstellungen Posteingang*. Beim Speichern werden alle schon abgeholten Nachrichten neu eingeordnet. Eine eigene Adresse, die bei einem Lieferanten nur als Platzhalter eingetragen ist (z. B. Webshop), zählt nicht als Lieferant.
 - Jede Nachricht lässt sich aufklappen (Text, Anhänge) und mit **Erledigt** abhaken. Ist sie falsch eingeordnet, die **Art** ändern.
 - **Belege einpflegen:** Rechnung oder Lieferschein-Foto von einer eigenen Adresse an das Versand-Postfach weiterleiten. Wenn Zeit ist: Tab **Belege → Offene Belege als ZIP** laden und Claude die Datei geben. Daraus entsteht ein Pflegepaket. Beim Einspielen werden die zugehörigen Belege automatisch abgehakt.
+
+## 9c. Bestellverlauf (Menü → Bestellverlauf, Stammdaten und Admin)
+
+Der fertige Bestelltext je Lieferant wird automatisch gesichert, egal wer bestellt (auch „Nur Bestellen“):
+
+| Wann | Status |
+|---|---|
+| Direktversand erfolgreich | **Gesendet** |
+| Mail-Programm geöffnet | **Ans Mailprogramm** |
+| **Neue Bestellung** oder neu **Laden**, während noch Eingaben da sind | **Nicht gesendet** |
+
+- Pro Bestellung und Lieferant gibt es einen Eintrag mit dem letzten Text. Erneutes Senden ersetzt ihn, „Nicht gesendet“ überschreibt nie einen schon gesendeten Text.
+- Positionen ohne Lieferant stehen unter **Ohne Lieferant**.
+- Eintrag aufklappen → **Kopieren**. Wiederherstellen in eine Runde geht nicht.
+- Offline Gesichertes wird nachgereicht, sobald wieder Netz da ist. Einträge werden nach 90 Tagen gelöscht.
 
 ---
 

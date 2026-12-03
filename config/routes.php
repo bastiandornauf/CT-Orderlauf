@@ -23,6 +23,7 @@ use App\Controllers\LocationController;
 use App\Controllers\MaintenanceController;
 use App\Controllers\MaintenancePackageController;
 use App\Controllers\OrderApiController;
+use App\Controllers\OrderArchiveController;
 use App\Controllers\OrderController;
 use App\Controllers\PendingItemApiController;
 use App\Controllers\PriceApiController;
@@ -64,6 +65,7 @@ return [
         '/order/round' => [OrderController::class, 'round'],
         '/order/review' => [OrderController::class, 'review'],
         '/order/output' => [OrderController::class, 'output'],
+        '/bestellverlauf' => [OrderArchiveController::class, 'index'],
         '/inventory' => [InventoryController::class, 'index'],
         '/inventory/prepare' => [InventoryController::class, 'prepare'],
         '/inventory/round' => [InventoryController::class, 'round'],
@@ -95,6 +97,7 @@ return [
         '/import/run' => [ImportController::class, 'run'],
         '/api/pdf/supplier' => [OrderApiController::class, 'pdf'],
         '/api/order/send-mail' => [OrderApiController::class, 'sendMail'],
+        '/api/order/archive' => [OrderArchiveController::class, 'save'],
         '/api/items/save' => [ItemApiController::class, 'save'],
         '/api/items/create' => [ItemApiController::class, 'create'],
         '/api/items/bulk' => [ItemBulkApiController::class, 'run'],

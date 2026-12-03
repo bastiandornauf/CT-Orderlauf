@@ -82,6 +82,7 @@ $navActive = static function (string $prefix, bool $exact = false) use ($navPath
                 <div class="app-nav__group">
                     <p class="app-nav__label">Konto</p>
                     <?php if ($_canEditMaster): ?>
+                    <a href="/bestellverlauf" class="app-nav__link<?= $navActive('/bestellverlauf') ? ' app-nav__link--active' : '' ?>" @click="closeNavLater()">Bestellverlauf</a>
                     <a href="/posteingang" class="app-nav__link<?= $navActive('/posteingang') ? ' app-nav__link--active' : '' ?>" @click="closeNavLater()">Posteingang<?php if ($_inboxNew > 0): ?><span class="app-nav__badge"><?= $_inboxNew ?></span><?php endif; ?></a>
                     <a href="/settings" class="app-nav__link<?= $navActive('/settings') ? ' app-nav__link--active' : '' ?>" @click="closeNavLater()">Einstellungen</a>
                     <?php endif; ?>

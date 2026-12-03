@@ -231,6 +231,14 @@ Zusätzlich hochladen:
 
 ---
 
+### Bestellverlauf (Deploy-Check)
+
+1. In phpMyAdmin ausführen: `database/migrations/20261203_order_archive.sql` (rein additiv).
+2. Code hochladen (`app/`, `config/`, `public/`), `public/sw.js` mit Cache **v64+**.
+3. **Schnelltest:** Bestellung laden, eine Menge eintragen, **Neu laden** bestätigen → mit Stammdaten-Konto **Menü → Bestellverlauf**: Eintrag „Nicht gesendet“.
+
+---
+
 ## 9. Backup
 
 Regelmäßig **MySQL-Dump** der Datenbank und eine Kopie von **`.env`** (ohne im öffentlichen Git zu committen) aufbewahren.

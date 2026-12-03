@@ -1,5 +1,5 @@
 /* global self, caches, fetch */
-const CACHE = 'ct-orderlauf-assets-v62';
+const CACHE = 'ct-orderlauf-assets-v64';
 const PRECACHE = [
   '/assets/css/app.css',
   '/assets/js/main.js',
@@ -14,6 +14,8 @@ const PRECACHE = [
   '/assets/js/offline.js',
   '/assets/js/order-pages.js',
   '/assets/js/order-round.js',
+  '/assets/js/order-blocks.js',
+  '/assets/js/order-archive.js',
   '/assets/js/pending-sync.js',
   '/assets/js/supplier-logic.js',
   '/assets/js/email-generator.js',

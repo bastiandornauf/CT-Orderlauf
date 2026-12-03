@@ -225,6 +225,7 @@ export async function savePreparedSnapshot(payload) {
   const now = new Date().toISOString();
   await putRow('order_round', {
     id: 1,
+    uid: newRoundUid(),
     status: 'prepared',
     created_at: now,
     target_date: payload.target_date,
@@ -345,6 +346,21 @@ export async function mergeSuppliersAndSettingsFromPayload(payload) {
 
 export async function getOrderRound() {
   return getOne('order_round', 1);
+}
+
+function newRoundUid() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** Kennung der laufenden Runde für den Bestellverlauf; ältere Runden bekommen sie nachträglich. */
+export async function ensureOrderRoundUid() {
+  const row = await getOrderRound();
+  if (!row) return null;
+  if (row.uid) return row.uid;
+  const uid = newRoundUid();
+  await putRow('order_round', { ...row, uid });
+  return uid;
 }
 
 /** @param {string} status */

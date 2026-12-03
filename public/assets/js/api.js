@@ -234,3 +234,27 @@ export async function addPrice(body) {
   }
   return data;
 }
+
+/**
+ * Bestelltexte in den Bestellverlauf sichern.
+ * Wirft bei Fehlern; `err.permanent` = Daten ungültig (nicht erneut versuchen).
+ * @param {{ round_uid: string, target_date?: string, status: 'draft'|'mailto'|'sent', blocks: object[] }} body
+ */
+export async function saveOrderArchive(body) {
+  const json = JSON.stringify({ ...body, _csrf: csrfToken() });
+  const res = await fetch('/api/order/archive', {
+    method: 'POST',
+    credentials: 'same-origin',
+    // übersteht einen Seitenwechsel direkt danach; Browser erlauben das nur bis ~64 KB
+    keepalive: json.length < 60000,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: json,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    const err = new Error(data.error || `Sichern fehlgeschlagen (HTTP ${res.status})`);
+    err.permanent = res.status === 400 || res.status === 422;
+    throw err;
+  }
+  return data;
+}

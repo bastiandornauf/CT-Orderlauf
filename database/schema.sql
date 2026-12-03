@@ -199,6 +199,27 @@ CREATE TABLE IF NOT EXISTS inbox_messages (
     CONSTRAINT fk_inbox_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Bestellverlauf: fertiger Bestelltext je Runde und Lieferant (nur zum Nachlesen, keine Wiederherstellung).
+-- supplier_id 0 = Positionen ohne Lieferant. Kein FK: Einträge bleiben, auch wenn ein Lieferant gelöscht wird.
+CREATE TABLE IF NOT EXISTS order_archive (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    round_uid VARCHAR(64) NOT NULL,
+    supplier_id INT UNSIGNED NOT NULL DEFAULT 0,
+    supplier_name VARCHAR(255) NOT NULL DEFAULT '',
+    target_date DATE NULL COMMENT 'Zieltag der Runde',
+    delivery_date DATE NULL COMMENT 'Liefertag dieses Lieferanten',
+    status VARCHAR(16) NOT NULL COMMENT 'draft|mailto|sent',
+    subject VARCHAR(512) NOT NULL DEFAULT '',
+    body MEDIUMTEXT NULL,
+    positions SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    user_id INT UNSIGNED NULL,
+    user_name VARCHAR(255) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_order_archive_round_supplier (round_uid, supplier_id),
+    INDEX idx_order_archive_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS settings (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     key_name VARCHAR(128) NOT NULL UNIQUE,

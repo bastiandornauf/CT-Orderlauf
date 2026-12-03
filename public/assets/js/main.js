@@ -6,6 +6,7 @@ import { registerPricesAlpine } from './prices.js';
 import { registerMaintenanceAlpine } from './maintenance.js';
 import { registerInboxAlpine } from './inbox.js';
 import { initOnlineIndicator, registerServiceWorker } from './offline.js';
+import { flushOutbox as flushOrderArchive } from './order-archive.js';
 
 registerOrderAlpine(Alpine);
 registerInventoryAlpine(Alpine);
@@ -75,3 +76,9 @@ Alpine.data('appHeader', () => ({
 initOnlineIndicator();
 registerServiceWorker();
 Alpine.start();
+
+// Bestellverlauf: offline Gesichertes nachreichen (nur angemeldet – sonst fehlt das CSRF-Token)
+if (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')) {
+  flushOrderArchive();
+  window.addEventListener('online', () => flushOrderArchive());
+}
