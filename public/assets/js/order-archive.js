@@ -77,11 +77,13 @@ export async function archiveBlocks(status, blocks) {
 /**
  * Ganze Runde als „Nicht gesendet“ sichern, bevor sie gelöscht wird.
  * Bereits gesendete Lieferanten überschreibt der Server dabei nicht.
+ * Runden ohne Kennung stammen aus der Zeit vor dem Bestellverlauf: Ob sie gesendet wurden, weiß niemand –
+ * als „Nicht gesendet“ würden sie nur erschrecken. Neue Runden bekommen ihre Kennung schon beim Beginnen.
  */
 export async function archiveRoundBeforeDiscard() {
   try {
     const round = await storage.getOrderRound();
-    if (!round) return;
+    if (!round?.uid) return;
     const meta = await storage.getMetaSnapshot();
     const { blocks, unresolvedLines } = await buildOrderBlocks({ meta, targetDate: round.target_date });
     const payloadBlocks = blocks.map(blockPayload);
@@ -96,7 +98,7 @@ export async function archiveRoundBeforeDiscard() {
       });
     }
     if (payloadBlocks.length === 0) return;
-    const uid = await storage.ensureOrderRoundUid();
+    const uid = round.uid;
     await send({ round_uid: uid, target_date: round.target_date || '', status: 'draft', blocks: payloadBlocks });
   } catch (e) {
     console.warn('Bestellverlauf:', e);

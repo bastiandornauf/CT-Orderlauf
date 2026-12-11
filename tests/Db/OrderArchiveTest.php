@@ -16,9 +16,9 @@ final class OrderArchiveTest extends DbTestCase
     }
 
     /** @return array{round_uid: string, target_date: string, status: string, user_id: null, user_name: string} */
-    private static function round(string $status, string $uid = 'r1'): array
+    private static function round(string $status, string $uid = 'r1', ?string $targetDate = '2026-12-04'): array
     {
-        return ['round_uid' => $uid, 'target_date' => '2026-12-04', 'status' => $status, 'user_id' => null, 'user_name' => 'Ben'];
+        return ['round_uid' => $uid, 'target_date' => $targetDate, 'status' => $status, 'user_id' => null, 'user_name' => 'Ben'];
     }
 
     /** @return array{supplier_id: int, supplier_name: string, delivery_date: string, subject: string, body: string, positions: int} */
@@ -67,6 +67,31 @@ final class OrderArchiveTest extends DbTestCase
         self::assertSame(['status' => 'sent', 'body' => 'neuer'], $this->rows()[1]);
         self::assertSame(2, (int) $this->pdo->query('SELECT COUNT(*) FROM order_archive')->fetchColumn());
         self::assertCount(2, $repo->listRounds());
+    }
+
+    public function testRoundsAreListedByDeliveryDayNotByLastSave(): void
+    {
+        $repo = new OrderArchiveRepository();
+        $repo->save(self::round('sent', 'dez11', '2026-12-11'), [self::block(1, 'neu')]);
+        $repo->save(self::round('sent', 'dez10', '2026-12-10'), [self::block(1, 'gestern')]);
+        // eine alte Runde wird erst später gesichert (z. B. beim Verwerfen auf einem anderen Gerät)
+        $repo->save(self::round('draft', 'nov20', '2026-11-20'), [self::block(1, 'alt')]);
+        $this->pdo->exec("UPDATE order_archive SET updated_at = '2026-12-10 16:16:00' WHERE round_uid = 'nov20'");
+        $this->pdo->exec("UPDATE order_archive SET updated_at = '2026-12-10 15:44:00' WHERE round_uid = 'dez11'");
+        $this->pdo->exec("UPDATE order_archive SET updated_at = '2026-12-09 14:08:00' WHERE round_uid = 'dez10'");
+
+        self::assertSame(['dez11', 'dez10', 'nov20'], array_column($repo->listRounds(), 'round_uid'));
+    }
+
+    public function testRoundWithoutDeliveryDayIsSortedByItsCreationDay(): void
+    {
+        $repo = new OrderArchiveRepository();
+        $repo->save(self::round('sent', 'dez11', '2026-12-11'), [self::block(1, 'a')]);
+        $repo->save(self::round('sent', 'ohne', null), [self::block(1, 'b')]);
+        $repo->save(self::round('sent', 'dez09', '2026-12-09'), [self::block(1, 'c')]);
+        $this->pdo->exec("UPDATE order_archive SET created_at = '2026-12-10 09:00:00', updated_at = '2026-12-10 09:00:00' WHERE round_uid = 'ohne'");
+
+        self::assertSame(['dez11', 'ohne', 'dez09'], array_column($repo->listRounds(), 'round_uid'));
     }
 
     public function testOldEntriesArePurged(): void

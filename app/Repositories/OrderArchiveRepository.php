@@ -66,7 +66,7 @@ final class OrderArchiveRepository
     }
 
     /**
-     * Runden der letzten Tage, neueste zuerst; Lieferanten je Runde alphabetisch, „Ohne Lieferant“ am Ende.
+     * Runden der letzten Tage, neuester Liefertag zuerst; Lieferanten je Runde alphabetisch, „Ohne Lieferant“ am Ende.
      * @return list<array{round_uid: string, target_date: ?string, created_at: string, updated_at: string, user_name: string, blocks: list<array<string, mixed>>}>
      */
     public function listRounds(): array
@@ -97,7 +97,9 @@ final class OrderArchiveRepository
             unset($round);
         }
         $list = array_values($rounds);
-        usort($list, static fn (array $a, array $b): int => strcmp($b['updated_at'], $a['updated_at']));
+        // Nach Liefertag, nicht nach letzter Sicherung: eine alte Runde, die erst später gesichert wird, rutscht sonst nach oben.
+        $day = static fn (array $r): string => (string) ($r['target_date'] ?: substr($r['created_at'], 0, 10));
+        usort($list, static fn (array $a, array $b): int => [$day($b), $b['updated_at']] <=> [$day($a), $a['updated_at']]);
 
         return $list;
     }
