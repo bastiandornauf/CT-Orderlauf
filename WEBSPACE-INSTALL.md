@@ -255,6 +255,14 @@ Zusätzlich hochladen:
 
 ---
 
+### Schnellbestellung (Deploy-Check)
+
+1. In phpMyAdmin ausführen: `database/migrations/20261228_suppliers_quick_order.sql` (rein additiv) – **vor** dem Hochladen, sonst lässt sich kein Lieferant speichern.
+2. Code hochladen (`app/`, `public/`), `public/sw.js` mit Cache **v67+**.
+3. **Schnelltest:** Lieferant mit Bestelltyp *Webshop* öffnen → **Schnellbestellung** anhaken → speichern. Bestellung mit einem Artikel mit Art.-Nr. bis zum Versand → **Schnellbestellung kopieren** liefert z. B. `2600037,4`.
+
+---
+
 ## 9. Backup
 
 Regelmäßig **MySQL-Dump** der Datenbank und eine Kopie von **`.env`** (ohne im öffentlichen Git zu committen) aufbewahren.

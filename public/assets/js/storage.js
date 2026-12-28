@@ -270,6 +270,7 @@ export async function savePreparedSnapshot(payload) {
       street: sup.street ?? null,
       city: sup.city ?? null,
       attach_pdf: !!sup.attach_pdf,
+      quick_order: Number(sup.quick_order) === 1,
       email_subject_template: sup.email_subject_template ?? null,
     });
   }
@@ -325,6 +326,7 @@ export async function mergeSuppliersAndSettingsFromPayload(payload) {
       street: sup.street ?? null,
       city: sup.city ?? null,
       attach_pdf: !!sup.attach_pdf,
+      quick_order: Number(sup.quick_order) === 1,
       email_subject_template: sup.email_subject_template ?? null,
     });
   }

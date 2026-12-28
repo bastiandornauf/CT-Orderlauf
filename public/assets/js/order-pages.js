@@ -1436,6 +1436,15 @@ export function registerOrderAlpine(Alpine) {
         showToast('Kopieren fehlgeschlagen', 2500, 'error');
       }
     },
+    /** Nur die Zeilen „Artikelnummer,Menge“ – zum Einfügen in die Schnellbestellung des Webshops */
+    async copyQuickOrder(block) {
+      try {
+        await navigator.clipboard.writeText(block.quickOrderLines.join('\n'));
+        showToast('Schnellbestellung kopiert!');
+      } catch {
+        showToast('Kopieren fehlgeschlagen', 2500, 'error');
+      }
+    },
     async mailtoBlock(block) {
       if (block.supplier.order_type === 'webshop') {
         if (!this.cc) {

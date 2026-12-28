@@ -27,6 +27,38 @@ export function formatCatalogMailLine(l) {
   return line;
 }
 
+/** Menge als ganze positive Zahl (Text) oder der Grund, warum nicht. Gerundet wird nie. */
+function wholeQuantity(raw) {
+  const q = String(raw ?? '').trim().replace(',', '.');
+  if (q.startsWith('-')) return { reason: 'negative Menge' };
+  const m = /^\+?0*([1-9]\d*)(?:\.0*)?$/.exec(q);
+  return m ? { quantity: m[1] } : { reason: 'keine ganze Menge' };
+}
+
+/**
+ * Teilt eine Bestellung für die Schnellbestellung im Webshop auf.
+ * `quickLines`: „Artikelnummer,Menge“ ohne Leerzeichen; `manual`: alles, was der Shop so nicht annimmt, mit Grund.
+ * @param {object[]} lines
+ * @param {string[]} [freeLines]
+ * @returns {{ quickLines: string[], manual: { text: string, reason: string }[] }}
+ */
+export function splitQuickOrder(lines, freeLines) {
+  const quickLines = [];
+  const manual = [];
+  for (const l of lines) {
+    const sku = String(l.sku ?? '').trim();
+    const { quantity, reason } = wholeQuantity(l.quantity);
+    const reasons = [];
+    if (!sku) reasons.push('ohne Art.-Nr.');
+    else if (/[\s,]/.test(sku)) reasons.push('Art.-Nr. enthält Leerzeichen oder Komma');
+    if (reason) reasons.push(reason);
+    if (reasons.length) manual.push({ text: formatCatalogMailLine(l), reason: reasons.join(', ') });
+    else quickLines.push(`${sku},${quantity}`);
+  }
+  for (const f of freeLines || []) manual.push({ text: `- ${f}\n`, reason: 'freie Position' });
+  return { quickLines, manual };
+}
+
 /**
  * @param {{ subjectTemplate?: string, supplierName: string, targetDateFormatted: string, companyName?: string, appName?: string, userName?: string }} p
  */
@@ -54,7 +86,9 @@ export function buildMailSubject(p) {
 
 /**
  * Client-side mail body preview (mirrors PHP EmailService placeholders).
+ * Mit `quickOrder` stehen Schnellbestellung und Handpositionen vor dem sonst unveränderten Text.
  * @param {object} opts
+ * @returns {{ subject: string, body: string, quickLines: string[] }}
  */
 export function buildMailPreview(opts) {
   const {
@@ -68,6 +102,7 @@ export function buildMailPreview(opts) {
     companyName,
     appName,
     userName,
+    quickOrder = false,
   } = opts;
 
   const defaultBody = `Bestellung für {{TARGET_DATE}}\n\n{{LINES}}\n\n{{IF ADDONS}}Zusätzlich:\n{{ADDONS}}\n{{ENDIF}}\n{{SUPPLIER_NOTE}}`;
@@ -113,7 +148,17 @@ export function buildMailPreview(opts) {
     appName,
     userName: user,
   });
-  return { subject, body: body.trim() };
+  body = body.trim();
+  if (!quickOrder) return { subject, body, quickLines: [] };
+
+  const { quickLines, manual } = splitQuickOrder(lines, freeLines);
+  const sections = [];
+  if (quickLines.length) sections.push(`SCHNELLBESTELLUNG\n${quickLines.join('\n')}`);
+  if (manual.length) {
+    sections.push(`VON HAND BESTELLEN\n${manual.map((m) => `${m.text}   Grund: ${m.reason}`).join('\n')}`);
+  }
+  sections.push(`ALLE POSITIONEN\n${body}`);
+  return { subject, body: sections.join('\n\n'), quickLines };
 }
 
 /**

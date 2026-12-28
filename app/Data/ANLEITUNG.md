@@ -98,6 +98,8 @@ Oben auf den Bestellseiten sehen Sie die **Schritte 1 bis 4**. Zahl oder Beschri
 - Pro **Lieferant**: Empfänger/Webshop und Lieferdatum; der **Mailtext** klappt erst auf Klick auf den Betreff auf.
 - **CC** (Kopie an die Küche/Büro): Wenn in den Einstellungen eingetragen, wird die Adresse **auf der Seite angezeigt**.
 - **Kopieren** / **Mail öffnen**: Öffnet Ihr **E-Mail-Programm** mit vorausgefülltem Empfänger, Betreff und Text (und CC, sofern gesetzt).
+- **Schnellbestellung kopieren** (nur Webshop-Lieferanten mit eingeschalteter Schnellbestellung): kopiert nur die Zeilen **Artikelnummer,Menge** (z. B. `2600037,4`) zum Einfügen in die Schnellbestellung des Webshops. Der Mailtext beginnt dann mit **SCHNELLBESTELLUNG** und **VON HAND BESTELLEN**, darunter stehen wie gewohnt **ALLE POSITIONEN**.
+- **VON HAND BESTELLEN:** Diese Positionen fehlen in der Schnellbestellung und müssen im Shop einzeln eingegeben werden – Artikel ohne Art.-Nr., freie Positionen, nicht ganzzahlige (z. B. 1,5) oder negative Mengen. Der Grund steht jeweils dabei; gerundet wird nie.
 - **Direktversand** (falls aktiviert): Mails gehen **vom Server**; pro Lieferant **Senden** – die App liefert keine Zustellbestätigung.
 - **PDF**: Bestellung als Datei herunterladen.
 - **Outlook-Export** (falls sichtbar): Dateien für ein **Outlook-Makro** – siehe Ordner `outlook-macro` bzw. die dortige Kurzanleitung.
@@ -201,6 +203,7 @@ Die Liste ist ein **dauerhafter, gemeinsamer Sammler** auf dem Server: Einträge
 - **Preise:** dort auch **Preis eintragen** – als *Listenpreis* oder *Einkauf (bestätigt)*, mit Datum und optional Beleg-Nr. Ein neuer Preis ersetzt den alten nicht, er kommt in den **Verlauf**. Derselbe Preis mit demselben Beleg wird nicht doppelt gespeichert.
 - **Inhalt je Einheit** (optional): z. B. 1 Karton = 10 kg – nötig, wenn für die Inventurbewertung umgerechnet werden muss.
 - **Lieferant → „Hat Artikelnummern“:** dann meldet die Datenpflege Artikel dieses Lieferanten ohne Art.-Nr.
+- **Lieferant → „Schnellbestellung“** (nur bei Bestelltyp Webshop): schaltet im Versand die Zeilen **Artikelnummer,Menge** ein.
 - **Standardbestellung** (im Artikel unten): Menge, Lieferant und Liefertage (z. B. Mi). Beim Laden einer Bestellung wird sie vorgeschlagen, wenn der nächste Liefertag dieses Lieferanten auf einen gewählten Wochentag fällt – ohne Tag bei jeder Lieferung. Nie automatisch eingetragen. Der Lieferant braucht Liefertage. In der Artikelliste steht dann z. B. *„Standard 2 bei HANOS · Mi“*. Menge leeren = Regel entfernen.
 
 ---

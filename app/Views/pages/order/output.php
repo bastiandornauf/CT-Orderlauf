@@ -138,6 +138,7 @@
                             <span class="button__label" x-text="mailtoClientButtonLabel(block)">Liste mailen</span>
                         </button>
                     </template>
+                    <button type="button" class="button button--secondary" x-show="block.quickOrderLines.length" @click="copyQuickOrder(block)">Schnellbestellung kopieren</button>
                     <button type="button" class="button button--ghost" @click="copyBlock(block)">Kopieren</button>
                     <button type="button" class="button button--ghost" x-show="showPdfDownload" @click="pdfBlock(block)">PDF</button>
                 </div>

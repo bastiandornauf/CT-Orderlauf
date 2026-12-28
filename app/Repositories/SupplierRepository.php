@@ -86,6 +86,11 @@ final class SupplierRepository
         Database::pdo()->prepare('UPDATE suppliers SET has_skus = ? WHERE id = ?')->execute([$hasSkus ? 1 : 0, $id]);
     }
 
+    public function updateQuickOrder(int $id, bool $quickOrder): void
+    {
+        Database::pdo()->prepare('UPDATE suppliers SET quick_order = ? WHERE id = ?')->execute([$quickOrder ? 1 : 0, $id]);
+    }
+
     /** @return list<int> */
     public function deliveryWeekdays(int $supplierId): array
     {

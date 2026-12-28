@@ -74,6 +74,7 @@ final class SupplierController
         $active = isset($_POST['active']);
         $attachPdf = isset($_POST['attach_pdf']);
         $hasSkus = isset($_POST['has_skus']);
+        $quickOrder = isset($_POST['quick_order']);
         $days = isset($_POST['weekdays']) && is_array($_POST['weekdays'])
             ? array_map('intval', $_POST['weekdays']) : [];
 
@@ -99,6 +100,7 @@ final class SupplierController
                     'active' => $active ? 1 : 0,
                     'attach_pdf' => $attachPdf ? 1 : 0,
                     'has_skus' => $hasSkus ? 1 : 0,
+                    'quick_order' => $quickOrder ? 1 : 0,
                 ],
                 'weekdays' => $days,
                 'error' => $err,
@@ -111,10 +113,12 @@ final class SupplierController
             $this->repo->update($id, $name, $email, $phone, $fax, $mobile, $street, $city, $type, $template, $subjectTpl, $active, $attachPdf);
             $this->repo->setDeliveryWeekdays($id, $days);
             $this->repo->updateHasSkus($id, $hasSkus);
+            $this->repo->updateQuickOrder($id, $quickOrder);
         } else {
             $newId = $this->repo->create($name, $email, $phone, $fax, $mobile, $street, $city, $type, $template, $subjectTpl, $active, $attachPdf);
             $this->repo->setDeliveryWeekdays($newId, $days);
             $this->repo->updateHasSkus($newId, $hasSkus);
+            $this->repo->updateQuickOrder($newId, $quickOrder);
         }
         $_SESSION['flash_ok'] = 'Lieferant gespeichert.';
         Response::redirect('/suppliers');

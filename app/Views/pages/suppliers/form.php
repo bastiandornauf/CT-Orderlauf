@@ -79,6 +79,14 @@ $xDataJson = htmlspecialchars(json_encode(['order_type' => $ot], JSON_HEX_TAG | 
             </label>
             <p class="form-hint">Datenpflege meldet Artikel dieses Lieferanten ohne Art.-Nr.</p>
         </div>
+        <div class="form-group" x-show="order_type === 'webshop'" x-cloak>
+            <label class="checkbox-label">
+                <input type="checkbox" name="quick_order" value="1"
+                       <?= !empty($supplier['quick_order']) ? 'checked' : '' ?>>
+                Schnellbestellung
+            </label>
+            <p class="form-hint">Im Versand zusätzlich Zeilen „Artikelnummer,Menge“ zum Einfügen in den Webshop.</p>
+        </div>
         <div class="form-group">
             <label class="form-label" for="email_subject_template">Betreff-Vorlage (optional)</label>
             <p class="form-hint">Wenn ausgefüllt, ersetzt dieser Betreff die <a href="/settings">systemweite Betreff-Vorlage</a> nur für diesen Lieferanten. Leer lassen für die globale Vorlage.</p>

@@ -26,6 +26,7 @@ PHPUnit nur lokal (`require-dev`, kein Composer auf dem Mac – läuft über Doc
 ```bash
 docker run --rm -v "$PWD":/app -w /app composer:2 install   # einmalig / nach composer.json-Änderung
 docker compose exec web vendor/bin/phpunit
+node --test tests/js/*.test.mjs                 # Mailtext/Schnellbestellung, ohne Pakete
 ```
 
 `vendor/` nie auf den Webspace laden. `config/bootstrap.php` nutzt `vendor/autoload.php`, falls vorhanden – deshalb ist `App\` in `composer.json` als PSR-4 eingetragen.

@@ -23,7 +23,7 @@ function freeLineText(e) {
 /**
  * @param {{ meta: object|null, targetDate: string, userName?: string }} p
  * @returns {Promise<{ blocks: object[], unresolvedLines: string[] }>}
- *   blocks: { supplier, lines, freeLines, note, deliveryDate, subject, body }
+ *   blocks: { supplier, lines, freeLines, note, deliveryDate, subject, body, quickOrderLines }
  *   unresolvedLines: Positionen ohne wählbaren Lieferanten (als Text)
  */
 export async function buildOrderBlocks({ meta, targetDate, userName = '' }) {
@@ -114,6 +114,7 @@ export async function buildOrderBlocks({ meta, targetDate, userName = '' }) {
       companyName: ms.company_name || '',
       appName: ms.app_name || '',
       userName,
+      quickOrder: supplier.order_type === 'webshop' && !!supplier.quick_order,
     });
     blocks.push({
       supplier,
@@ -123,6 +124,7 @@ export async function buildOrderBlocks({ meta, targetDate, userName = '' }) {
       deliveryDate,
       subject: prev.subject,
       body: prev.body,
+      quickOrderLines: prev.quickLines,
     });
   }
   return { blocks, unresolvedLines };
