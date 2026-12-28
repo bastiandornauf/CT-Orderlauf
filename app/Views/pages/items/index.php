@@ -325,7 +325,7 @@ $pageCfgAttr = htmlspecialchars((string) $pageCfgJson, ENT_QUOTES, 'UTF-8');
             <fieldset class="item-standing-edit__days" x-show="String(editStanding.quantity || '').trim() !== ''">
                 <legend class="form-label">Liefertage</legend>
                 <?php foreach (\App\Helpers\StandingOrderText::WEEKDAYS as $num => $label): ?>
-                    <label class="round-supplier-hide__label">
+                    <label class="day-chip">
                         <input type="checkbox" value="<?= $num ?>" x-model="editStanding.weekdays">
                         <span><?= $label ?></span>
                     </label>
